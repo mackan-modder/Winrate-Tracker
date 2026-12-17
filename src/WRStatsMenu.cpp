@@ -116,12 +116,6 @@ void WRStatsMenu::onImpact(CCObject*) {
 
     std::string levelsString = "";
 
-    auto lastValidIterator 
-    = std::find(times.begin()
-    ,times.end(),-1);
-
-    int lastIndex = lastValidIterator-times.begin();
-
     // if (std::find(times.begin(), times.end(), -1) != times.end()) {
 
     //     levelsString += "(Finish each individual percentage to calculate. You have not completed " + fmt::to_string(lastIndex) + "%)\n";
@@ -137,13 +131,32 @@ void WRStatsMenu::onImpact(CCObject*) {
 
     levelsString += "Possible \"Time for 100\%\" to remove:\n";
 
-    
+    double averageMeasuredTime = 0;
+    int measured = 0;
+    for (int i=0;i<100;i++) {
+        if(times[i]>0){
+            averageMeasuredTime += times[i];
+            measured++;
+        } 
+    }
+    if (measured!=0){
+        averageMeasuredTime/=measured;
+    } else {
+        averageMeasuredTime = 1;
+    }
 
     double expectedTimeNormal = 1; // We assume respawn time is 1 second
 
-    for (int i=0;i<lastIndex;i++) {
-        expectedTimeNormal = (static_cast<double>(times[i])+expectedTimeNormal)
-        /std::max({static_cast<double>(winrate[i]),LOWERLIMIT});
+    for (int i=0;i<100;i++) {
+        if(times[i]>0){
+            expectedTimeNormal = (static_cast<double>(times[i])+expectedTimeNormal)
+            /std::max({static_cast<double>(winrate[i]),LOWERLIMIT});
+        } else {
+            expectedTimeNormal = (static_cast<double>(averageMeasuredTime)+expectedTimeNormal)
+            /std::max({static_cast<double>(winrate[i]),LOWERLIMIT});
+        }
+
+        
     }
 
     // log::info("{}",expectedTimeNormal);
@@ -153,24 +166,35 @@ void WRStatsMenu::onImpact(CCObject*) {
         levelsString += fmt::to_string(i*10) 
         + "%-" + fmt::to_string(i*10+10) + "%: ";
 
-        if(lastIndex<(i+1)*10) {
-            levelsString += "-\n";
-            continue;
-        }
         
         double expectedTimeChanged = 1; // We assume respawn time is 1 second
 
         for (int j=0;j<100;j++) {
-            if (j>=i*10 && j<(i+1)*10) {
-                expectedTimeChanged 
-                = (static_cast<double>(times[j])+expectedTimeChanged);
+            if (j>=i*10 && j<(i+1)*10) { // so this is the 10% segment that we "increase" the passrate to 100% 
+                if(times[j]>0){
+                    expectedTimeChanged 
+                    = (static_cast<double>(times[j])+expectedTimeChanged);
+                } else {
+                    expectedTimeChanged 
+                    = (static_cast<double>(averageMeasuredTime)+expectedTimeChanged);
+                }
             } else {
-                expectedTimeChanged 
+                if(times[j]>0){ 
+                    expectedTimeChanged 
                 = (static_cast<double>(times[j])+expectedTimeChanged)
                 /std::max(
                 {static_cast<double>(winrate[j]),LOWERLIMIT});
+                } else {
+                    expectedTimeChanged 
+                = (static_cast<double>(averageMeasuredTime)+expectedTimeChanged)
+                /std::max(
+                {static_cast<double>(winrate[j]),LOWERLIMIT});
+                }
+                
             }
-        }
+        } 
+
+        log::info("normal: {} changed: {}", expectedTimeNormal, expectedTimeChanged);
         
         double impact = std::abs(expectedTimeNormal-expectedTimeChanged);
         
@@ -218,15 +242,6 @@ void WRStatsMenu::onPass(CCObject*) {
         levelsString += fmt::to_string(i*10) + "%-" 
         + fmt::to_string(i*10+10) + "%: ";
         double product = 1;
-
-        bool noData = false;
-        for (int j = 0;j<10;j++) {
-            if (dataCount[i*10+j]==0) noData = true;
-        }
-        if (noData) {
-            levelsString += "100% (default)\n";
-            continue;
-        }
 
         for (int j = 0;j<10;j++) {
             product *= static_cast<double>(winrate[i*10+j]);
@@ -297,17 +312,30 @@ void WRStatsMenu::onOverall(CCObject*) {
     
     double totalwinrate = 1;
     double timeFor100 = 1;
-    double timeForX = -1;
-    int toX = -1;
-    bool hasData = true; 
+
+    double averageMeasuredTime = 0;
+    int measured = 0;
+    for (int i=0;i<100;i++) {
+        if(times[i]>0){
+            averageMeasuredTime += times[i];
+            measured++;
+        } 
+    }
+    if (measured!=0){
+        averageMeasuredTime/=measured;
+    } else {
+        averageMeasuredTime = 1;
+    }
+
     for (int i = 0;i<100;i++) {
         totalwinrate *= winrate[i];
-        if (times[i] == -1 && toX < 0) {
-            timeForX = timeFor100;
-            toX = i-1;
-        } 
-        timeFor100 = (static_cast<double>(times[i])+timeFor100)
-        /std::max({static_cast<double>(winrate[i]),LOWERLIMIT});
+        if (times[i]>0) {
+            timeFor100 = (static_cast<double>(times[i])+timeFor100)
+            /std::max({static_cast<double>(winrate[i]),LOWERLIMIT});
+        } else {
+            timeFor100 = (static_cast<double>(averageMeasuredTime)+timeFor100)
+            /std::max({static_cast<double>(winrate[i]),LOWERLIMIT});
+        }
     }
 
     std::string StatsString = "";
@@ -336,12 +364,8 @@ void WRStatsMenu::onOverall(CCObject*) {
     StatsString += "\n";
 
 
-    if (toX>=0) {
-        StatsString += "Time for "+ fmt::to_string(toX) +"%: " 
-        + formatTime(timeForX);
-    } else {
-        StatsString += "Time for 100%: " + formatTime(timeFor100);
-    }
+    StatsString += "Time for 100%: " + formatTime(timeFor100);
+    
 
     geode::createQuickPopup(
         "Overall Stats",            // title

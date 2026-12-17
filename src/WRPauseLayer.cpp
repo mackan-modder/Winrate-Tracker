@@ -9,6 +9,7 @@ using namespace geode::prelude;
 
 class $modify(WRPauseLayer,PauseLayer) {
     struct Fields {
+        CCMenuItemSpriteExtra* m_buttonStatsOld = nullptr;
         CCMenuItemSpriteExtra* m_buttonStats = nullptr;
         std::string m_levelID = "-1";
         std::string m_levelName = "-1";
@@ -20,20 +21,31 @@ class $modify(WRPauseLayer,PauseLayer) {
         auto spr 
         = CircleButtonSprite::createWithSprite("percentage.png"_spr);
 
-        spr->setScale(0.8);
+        spr->setScale(0.575);
 
-        m_fields->m_buttonStats = CCMenuItemSpriteExtra::create(
+        m_fields->m_buttonStatsOld = CCMenuItemSpriteExtra::create(
             spr,
             nullptr,
             this,
             menu_selector(WRPauseLayer::onStats)
         );
-        m_fields->m_buttonStats->setID("wr-pause-stats");
-        m_fields->m_buttonStats->setZOrder(1);
-        m_fields->m_buttonStats->setVisible(true);
+        m_fields->m_buttonStatsOld->setID("wr-pause-stats");
+        m_fields->m_buttonStatsOld->setZOrder(1);
+        m_fields->m_buttonStatsOld->setVisible(true);
 
-        auto leftMenu = m_layer->getChildByID("left-button-menu");
-        leftMenu->addChild(m_fields->m_buttonStats);
+        // m_fields->m_buttonStats = CCMenuItemSpriteExtra::create(
+        //     spr,
+        //     nullptr,
+        //     this,
+        //     menu_selector(WRPauseLayer::onStats)
+        // );
+        // m_fields->m_buttonStats->setID("wr-pause-stats");
+        // m_fields->m_buttonStats->setZOrder(1);
+        // m_fields->m_buttonStats->setVisible(true);
+
+        auto leftMenu = m_mainLayer->getChildByID("left-button-menu");
+        leftMenu->addChild(m_fields->m_buttonStatsOld);
+        // leftMenu->addChild(m_fields->m_buttonStats);
         leftMenu->updateLayout();
 
         if (PlayLayer::get()) {

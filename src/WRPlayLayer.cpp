@@ -64,29 +64,27 @@ class $modify(WRPlayLayer, PlayLayer){
         // log::info("init()");
 
 		#ifndef GEODE_IS_IOS
-		
-		this->addEventListener(
-            KeybindSettingPressedEventV3(Mod::get()
-			, "keybind-reset-and-record"),
-            [this](Keybind const& keybind
-			, bool down, bool repeat, double timestamp) {
+			this->addEventListener(
+				KeybindSettingPressedEventV3(Mod::get()
+				, "keybind-reset-and-record"),
+				[this](Keybind const& keybind
+				, bool down, bool repeat, double timestamp) {
 
-                if (down && !repeat && !this->m_playerDied && this->canPauseGame()) {
+					if (down && !repeat && !this->m_playerDied && this->canPauseGame()) {
 
-					int startPercentage 
-					= (this->m_fields->m_startingPercentage==0.0) ? 
-					0 : this->m_fields->m_endOfSafeZone;
+						int startPercentage 
+						= (this->m_fields->m_startingPercentage==0.0) ? 
+						0 : this->m_fields->m_endOfSafeZone;
 
-					this->updateWinrate(startPercentage,this->getCurrentPercentInt(),true);
-					this->updateChange();
-					this->m_attempts--;
-					this->m_level->setAttempts(static_cast<int>(this->m_level->m_attempts)-1);
+						this->updateWinrate(startPercentage,this->getCurrentPercentInt(),true);
+						this->updateChange();
+						this->m_attempts--;
+						this->m_level->setAttempts(static_cast<int>(this->m_level->m_attempts)-1);
 
-                    this->resetLevel();
-                }
-            }
-        );
-
+						this->resetLevel();
+					}
+				}
+			);
 		#endif
 
 		this->addEventListener(
@@ -114,6 +112,7 @@ class $modify(WRPlayLayer, PlayLayer){
 			m_fields->m_percentageDataCount[i] = 0;
 			m_fields->m_percentageTimeLength[i] = -1;
 		}
+
 
 		std::string levelId;
 
@@ -303,14 +302,14 @@ class $modify(WRPlayLayer, PlayLayer){
 
 		m_fields->m_currentWinrate = calculateWinrate(0, 100);
 
-		auto lastValidIterator 
-		= std::find(m_fields->m_percentageTimeLength.begin(),
-		m_fields->m_percentageTimeLength.end(),-1);
+		// auto lastValidIterator 
+		// = std::find(m_fields->m_percentageTimeLength.begin(),
+		// m_fields->m_percentageTimeLength.end(),-1);
 
-		int lastIndexTime 
-		= lastValidIterator-m_fields->m_percentageTimeLength.begin();
+		// int lastIndexTime 
+		// = lastValidIterator-m_fields->m_percentageTimeLength.begin();
 
-		m_fields->m_currentTime = calculateTimeToComplete(lastIndexTime); 
+		m_fields->m_currentTime = calculateTimeToComplete(); 
 
 
 		if (m_fields->m_parentContainer) { 
@@ -346,16 +345,10 @@ class $modify(WRPlayLayer, PlayLayer){
 		updateChange();
 	}
 
-	void startGame() {
-		
-		PlayLayer::startGame();
-	}
-
 	void destroyPlayer(PlayerObject* player, GameObject* object) {
 		PlayLayer::destroyPlayer(player, object);
 
 		
-		// geode::log::debug("INFORMATION TO USE {},{}", m_attemptTime,player->m_isDead);
 		if (!player->m_isDead) return;
 
 
@@ -369,16 +362,15 @@ class $modify(WRPlayLayer, PlayLayer){
         if (!isPaused) {
             updateWinrate
             (startPercentage,getCurrentPercentInt(),false);
-			log::info("Adjusting winrate!!");
+			// log::info("Adjusting winrate!!");
         }
 
         updateChange();
-		
 	}
 	
 	void resetLevel() {	
 
-		log::info("resetLevel()");
+		// log::info("resetLevel()");
 
 		PlayLayer::resetLevel();
 
@@ -456,14 +448,40 @@ class $modify(WRPlayLayer, PlayLayer){
         return product;
     }
 
-	double calculateTimeToComplete(int end) {
+	double calculateTimeToComplete() {
         double expectedTime = 1; // We assume respawn time is 1 second
 
-        for (int i=0;i<end;i++) {
-			expectedTime = (static_cast<double>(
-			m_fields->m_percentageTimeLength[i])+expectedTime)
-			/std::max({static_cast<double>(m_fields->m_percentageWinrate[i])
-			,LOWERLIMIT});
+		double averageMeasuredTime = 0;
+		int measured = 0;
+		for (int i=0;i<100;i++) {
+			if(m_fields->m_percentageTimeLength[i]!=-1){
+				averageMeasuredTime += m_fields->m_percentageTimeLength[i];
+				measured++;
+			} 
+		}
+		if (measured!=0){
+			averageMeasuredTime/=measured;
+		} else {
+			averageMeasuredTime = 1;
+		}
+
+        for (int i=0;i<100;i++) {
+
+			if(m_fields->m_percentageTimeLength[i]!=-1){
+				expectedTime = (static_cast<double>(
+				m_fields->m_percentageTimeLength[i])+expectedTime)
+				/std::max({static_cast<double>
+				(m_fields->m_percentageWinrate[i])
+				,LOWERLIMIT});
+			} else {
+				expectedTime = (static_cast<double>(
+				averageMeasuredTime)+expectedTime)
+				/std::max({static_cast<double>
+				(m_fields->m_percentageWinrate[i])
+				,LOWERLIMIT});
+			}
+
+			
 		}
 
         return expectedTime;
@@ -616,11 +634,13 @@ class $modify(WRPlayLayer, PlayLayer){
 	std::string assembleCompletionTimeText() {
 		std::string returnString = "Time";
 
-		auto lastValidIterator 
-		= std::find(m_fields->m_percentageTimeLength.begin()
-		,m_fields->m_percentageTimeLength.end(),-1);
+		// auto lastValidIterator 
+		// = std::find(m_fields->m_percentageTimeLength.begin()
+		// ,m_fields->m_percentageTimeLength.end(),-1);
 
-		int lastIndex = lastValidIterator-m_fields->m_percentageTimeLength.begin();
+		// int lastIndex = lastValidIterator-m_fields->m_percentageTimeLength.begin();
+
+		int lastIndex = 100;
 
 		// We never die at 100% but when we have died at 99%, it will say to 100
 		returnString += " for " 
@@ -629,7 +649,7 @@ class $modify(WRPlayLayer, PlayLayer){
 
 		returnString += ": ";
 
-		double time = calculateTimeToComplete(lastIndex);
+		double time = calculateTimeToComplete();
 
 		returnString += (time != 1.0) ? formatTime(time) : "?";
 
@@ -704,7 +724,7 @@ class $modify(WRPlayLayer, PlayLayer){
 		int lastIndexTime 
 		= lastValidIterator-m_fields->m_percentageTimeLength.begin();
 
-		double newTime = calculateTimeToComplete(lastIndexTime);
+		double newTime = calculateTimeToComplete();
 
 		double differenceTime = newTime-m_fields->m_currentTime;
 		double differenceWinrate = newWinrate-m_fields->m_currentWinrate;

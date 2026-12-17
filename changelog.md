@@ -1,6 +1,8 @@
 # 1.0.44
 - New Logo
+- Removed all "for X%" logic. Now it is always "time for 100%". It's more intuitive.
 - Ported to 2.2091
+- Disabling Labels by Default to Avoid 
 
 # 1.0.43
 - Fixed a bug that caused "Run Rarity" to break on startpos copies.

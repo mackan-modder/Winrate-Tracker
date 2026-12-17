@@ -1,5 +1,5 @@
 {
-	"geode": "6.0.0-beta.1",
+	"geode": "6.0.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -41,7 +41,8 @@
             "name": "Reset and record run",
             "default": ["-"],
             "category": "gameplay",
-            "description": "This keybind allows you to reset while still keeping the increased winrate from passing parts in your run. Used to practice a part over and over without having to die or complete the level. Does not increase attempt count."
+            "description": "This keybind allows you to reset while still keeping the increased winrate from passing parts in your run. Used to practice a part over and over without having to die or complete the level. Does not increase attempt count.",
+            "platforms": ["win","android","mac"]
         },"title-enable": {
             "type": "title",
             "name": "Enable Labels",
@@ -49,17 +50,17 @@
         },"winrate-flat": {
             "name": "Enable Winrate",
             "type": "bool",
-            "default": true
+            "default": false
         },
         "winrate-dynamic": {
             "name": "Enable Winrate Now",
             "type": "bool",
-            "default": true
+            "default": false
         },
         "completion-time": {
             "name": "Enable Estimated Completion Time",
             "type": "bool",
-            "default": true
+            "default": false
         },
         "rarity-label": {
             "name": "Enable Run Rarity",
